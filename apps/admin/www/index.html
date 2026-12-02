@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محفظة توكي – الإدارة</title>
+<style>
+:root{--bg:#060d24;--card:#0e1b43;--card2:#15285e;--line:#26408f;--gold:#f0c35a;--blue:#2f8cff;--tx:#fff;--mut:#9db0e0;--red:#ff5a5f;--grn:#34d399;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#16307a55,transparent),var(--bg);color:var(--tx);font:15px/1.6 "Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+#app{max-width:1000px;margin:auto;padding:12px}
+.hd{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#102257,#0a1536)}
+.shield{width:44px;height:48px;border:2px solid var(--gold);border-radius:8px 8px 24px 24px;display:grid;place-items:center;font-size:22px;background:#1a2a60}
+.hd b{display:block;font-size:20px;color:var(--gold)}.hd small{color:var(--blue);letter-spacing:2px}.sp{flex:1}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
+nav button{white-space:nowrap}
+button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
+button.on,button.p{background:linear-gradient(180deg,#ffd978,#e0a937);color:#241800;border:0;font-weight:700}
+button.b{background:#1f6fe0;border:0}button.d{background:#8f2330;border:0}button.g{background:#157a4d;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue)}
+.card{background:linear-gradient(160deg,var(--card),#0a1636);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+h3{margin:0 0 8px;color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.st{border-radius:14px;padding:12px;border:1px solid var(--line);background:linear-gradient(150deg,#14296a,#0b173d)}
+.st span{color:var(--mut);font-size:13px}.st b{display:block;font-size:22px;margin-top:2px}
+.st.a b{color:var(--gold)}.st.c b{color:#6ee7b7}.st.e b{color:#7cc0ff}
+input,select{width:100%;background:#091336;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid #1d3275;text-align:right;white-space:nowrap}th{color:var(--mut);font-weight:600}
+.m{color:var(--mut);font-size:13px}.g{color:var(--grn)}.r{color:var(--red)}
+.tag{padding:2px 10px;border-radius:99px;font-size:12px;background:#16406e}.tag.ok{background:#0e5a3b}.tag.no{background:#6b1d28}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--grn)}
+#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--gold);color:#241800;padding:10px 18px;border-radius:12px;display:none;max-width:92%;z-index:9;font-weight:600}
+.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:85%;background:var(--card2)}.msg.a{background:#0e5a3b;margin-right:auto}
+.login{max-width:420px;margin:8vh auto}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var URL_='https://hxigwnabndaaywrnudcj.supabase.co',KEY='sb_publishable_Mg-SBOcH9CZx2AC5AJVRJA_en2nqRTo';
+var SB=supabase.createClient(URL_,KEY),me=null,pg='dash',D={},sel=null,cred=null,booted=false;
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function f(n){return Number(n||0).toLocaleString('ar-EG')}
+function dt(s){return new Date(s).toLocaleString('ar-EG')}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},3200)}
+function v(i){return document.getElementById(i).value.trim()}
+async function emailFor(n){var h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.trim()));return 'a'+Array.from(new Uint8Array(h),function(b){return b.toString(16).padStart(2,'0')}).join('').slice(0,16)+'@toki-wallet.app'}
+async function rpc(n,a){var r=await SB.rpc(n,a||{});if(r.error){toast(r.error.message);return null}return r.data===null?true:r.data}
+function shell(c){return '<div class="hd"><div class="shield">👛</div><div><b>محفظة توكي</b><small>MAHFAZET TOKI ADMIN</small></div><div class="sp"></div>'+(me?'<div class="m">'+e(me.name)+' <span class="dot"></span></div><button onclick="out()">خروج</button>':'')+'</div>'+c}
+async function boot(){
+ var h=await SB.rpc('has_admin');
+ if(!h.data){draw(shell('<div class="card login"><h3>إعداد المدير الرئيسي (أول مرة)</h3><input id="n" placeholder="اسم الإدارة"><input id="c" type="password" placeholder="رمز الدخول (8 أحرف على الأقل)"><input id="c2" type="password" placeholder="تأكيد الرمز"><button class="p" onclick="setup()">إنشاء الإدارة</button><p class="m">تظهر هذه الشاشة مرة واحدة فقط.</p></div>'));return}
+ var s=await SB.auth.getSession();
+ if(s.data.session){await loadMe();if(me)return go('dash')}
+ draw(shell('<div class="card login"><h3>تسجيل دخول الإدارة</h3><input id="n" placeholder="اسم المدير"><input id="c" type="password" placeholder="رمز الدخول"><button class="p" onclick="login()">دخول</button></div>'))}
+async function setup(){if(v('c')!=v('c2'))return toast('الرمزان غير متطابقين');var r=await SB.functions.invoke('setup-admin',{body:{name:v('n'),code:v('c')}});if(r.error||(r.data&&r.data.error))return toast((r.data&&r.data.error)||'تعذر الإعداد');toast('تم إنشاء الإدارة');await login()}
+async function login(){var r=await SB.auth.signInWithPassword({email:await emailFor(v('n')),password:v('c')});if(r.error)return toast('الاسم أو الرمز غير صحيح');await loadMe();if(!me){await SB.auth.signOut();return toast('هذا الحساب ليس حساب إدارة')}go('dash')}
+async function loadMe(){var u=(await SB.auth.getUser()).data.user;if(!u){me=null;return}var p=(await SB.from('profiles').select('id,name,uname,acc,phone,nid,role,bal,coin,debt,frozen,created_at,has_pin').eq('id',u.id).single()).data;me=p&&(p.role=='admin'||p.role=='staff')?p:null}
+async function out(){await SB.auth.signOut();me=null;boot()}
+function draw(h){document.getElementById('app').innerHTML=h}
+var NAV=[['dash','الرئيسية'],['reqs','طلبات التسجيل'],['users','الحسابات والأرصدة'],['txs','التحويلات'],['aso','الجمعيات'],['msgs','الرسائل'],['bc','الإشعارات'],['rep','التقارير'],['tre','الخزينة'],['staff','الموظفون'],['set','إعدادات النظام'],['aud','سجل الإدارة']];
+async function go(p){pg=p;var c='';try{c=await page(p)}catch(x){c='<div class="card r">'+e(x.message)+'</div>'}
+ var un=(D.unread||0);
+ draw(shell('<nav>'+NAV.map(function(n){return '<button class="'+(n[0]==p?'on':'')+'" onclick="go(\''+n[0]+'\')">'+n[1]+(n[0]=='msgs'&&un?' 🟢'+un:'')+'</button>'}).join('')+'</nav>'+c))}
+async function page(p){
+ var users=(await SB.from('profiles').select('id,name,uname,acc,phone,nid,role,bal,coin,debt,frozen,created_at,has_pin').eq('role','user').order('created_at',{ascending:false})).data||[];D.users=users;
+ var msgs=(await SB.from('messages').select('*').order('created_at')).data||[];D.unread=msgs.filter(function(m){return !m.from_admin&&!m.read}).length;
+ var nm={};users.forEach(function(u){nm[u.id]=u.name});
+ if(p=='dash'){
+  var tx=(await SB.from('tx').select('*').order('created_at',{ascending:false}).limit(300)).data||[],tr=(await SB.from('treasury').select('bal').single()).data,as=(await SB.from('assoc').select('id').eq('published',true)).data||[],rq=(await SB.from('reg_requests').select('id').eq('status','pending')).data||[];
+  var days={},i;for(i=13;i>=0;i--){var d=new Date(Date.now()-i*864e5).toISOString().slice(5,10);days[d]=0}
+  tx.forEach(function(x){var d=x.created_at.slice(5,10);if(d in days)days[d]+=Number(x.amt)});
+  var vals=Object.values(days),mx=Math.max.apply(null,vals.concat([1])),bars=vals.map(function(a,i){var h=a/mx*110;return '<rect x="'+(i*30+6)+'" y="'+(120-h)+'" width="20" height="'+h+'" rx="4" fill="#2f8cff"/>'}).join('');
+  var tot=users.reduce(function(s,u){return s+Number(u.bal)},0),coin=users.reduce(function(s,u){return s+Number(u.coin)},0);
+  return '<div class="stats"><div class="st"><span>إجمالي المستخدمين</span><b>'+f(users.length)+'</b></div><div class="st c"><span>إجمالي الأرصدة</span><b>'+f(tot)+' ج</b></div><div class="st e"><span>عدد العمليات</span><b>'+f(tx.length)+'</b></div><div class="st a"><span>الجمعيات النشطة</span><b>'+f(as.length)+'</b></div><div class="st"><span>MAHFA Coin</span><b>'+f(coin)+'</b></div><div class="st a"><span>الخزينة (تجريبية)</span><b>'+f(tr&&tr.bal)+'</b></div><div class="st"><span>طلبات معلقة</span><b>'+f(rq.length)+'</b></div><div class="st"><span>مجمّدة</span><b>'+f(users.filter(function(u){return u.frozen}).length)+'</b></div></div><div class="card"><h3>حجم العمليات آخر 14 يوماً</h3><svg viewBox="0 0 430 124" width="100%">'+bars+'</svg></div><div class="card wrap"><h3>آخر العمليات</h3><table>'+tx.slice(0,8).map(function(x){return '<tr><td>'+e(x.kind)+'</td><td>'+e(nm[x.from_id]||'الخزينة')+' ← '+e(nm[x.to_id]||'الخزينة')+'</td><td class="g">'+f(x.amt)+'</td><td class="m">'+dt(x.created_at)+'</td></tr>'}).join('')+'</table></div>'}
+ if(p=='reqs'){var rs=(await SB.from('reg_requests').select('*').order('created_at',{ascending:false})).data||[];
+  var cb='';if(cred){var ph=String(cred.phone).replace(/\D/g,'');ph=ph.startsWith('0')?'2'+ph:ph;var txt='أهلاً '+cred.name+'\nتم قبول طلبك في محفظة توكي.\nاسم الدخول: '+cred.uname+'\nالرمز: '+cred.code+'\nرقم حسابك: '+cred.acc+'\nيرجى تغيير الرمز بعد أول دخول.';cb='<div class="card" style="border-color:var(--grn)"><h3>تم إنشاء الحساب</h3><p>اسم الدخول: <b>'+e(cred.uname)+'</b><br>الرمز: <b>'+e(cred.code)+'</b><br>رقم الحساب: <b>'+e(cred.acc)+'</b></p><a href="https://wa.me/'+ph+'?text='+encodeURIComponent(txt)+'" target="_blank"><button class="g">إرسال بيانات الدخول على واتساب</button></a> <span class="m">الرمز يظهر لك مرة واحدة فقط.</span></div>'}
+  return cb+'<div class="card wrap"><h3>طلبات التسجيل</h3><table><tr><th>الاسم</th><th>الهاتف</th><th>الرقم القومي</th><th>التاريخ</th><th>الحالة</th><th></th></tr>'+rs.map(function(r){return '<tr><td>'+e(r.name)+'</td><td>'+e(r.phone)+'</td><td>'+e(String(r.nid).slice(0,3))+'••••••••'+e(String(r.nid).slice(-3))+'</td><td class="m">'+dt(r.created_at)+'</td><td><span class="tag '+(r.status=='approved'?'ok':r.status=='rejected'?'no':'')+'">'+({pending:'معلّق',approved:'مقبول',rejected:'مرفوض'}[r.status])+'</span></td><td>'+(r.status=='pending'?'<button class="g" onclick="appr('+r.id+')">قبول</button> <button class="d" onclick="rej('+r.id+')">رفض</button>':'')+'</td></tr>'}).join('')+'</table>'+(rs.length?'':'<p class="m">لا توجد طلبات.</p>')+'</div>'}
+ if(p=='users'){var q=(sel&&sel.q)||'';
+  var du=sel&&sel.id&&users.find(function(u){return u.id==sel.id}),dc=du?'<div class="card" style="border-color:var(--gold)"><h3>'+e(du.name)+'</h3><div class="m">الحساب: '+e(du.acc)+' · الهاتف: '+e(du.phone)+' · الرقم القومي: '+e(String(du.nid||'').slice(0,3))+'••••••••'+e(String(du.nid||'').slice(-3))+'<br>الرصيد: '+f(du.bal)+' · العملة: '+f(du.coin)+' · المديونية: '+f(du.debt)+'<br>التسجيل: '+dt(du.created_at)+' · '+(du.has_pin?'رمز التحويل مسجّل':'بدون رمز تحويل')+'</div></div>':'';
+  return dc+(me.role!='admin'?'<div class="card m">الإضافة والخصم للمدير الرئيسي فقط. يمكنك التجميد والتنشيط.</div>':'')+'<div class="card"><h3>إضافة أو خصم رصيد</h3><select id="bu">'+users.map(function(u){return '<option value="'+u.id+'"'+(sel&&sel.id==u.id?' selected':'')+'>'+e(u.name)+' – '+e(u.acc)+(u.frozen?' (مجمّد)':'')+'</option>'}).join('')+'</select><div class="row"><input id="bm" type="number" placeholder="المبلغ"><input id="br" placeholder="السبب (إلزامي)"></div><div class="row"><button class="g" onclick="adj(1)">إضافة رصيد</button><button class="d" onclick="adj(-1)">خصم رصيد</button><button class="b" onclick="frz()">تجميد / تنشيط</button></div></div><div class="card wrap"><h3>جميع الحسابات</h3><input id="sq" placeholder="بحث بالاسم أو رقم الحساب" oninput="flt()"><table id="ut"><tr><th>الاسم</th><th>الحساب</th><th>الهاتف</th><th>الرصيد</th><th>عملة</th><th>مديونية</th><th>الحالة</th></tr>'+users.map(function(u){return '<tr style="cursor:pointer" onclick="pick(\''+u.id+'\')" data-s="'+e(u.name+u.acc)+'"><td>'+e(u.name)+'</td><td>'+e(u.acc)+'</td><td>'+e(u.phone)+'</td><td>'+f(u.bal)+'</td><td>'+f(u.coin)+'</td><td class="r">'+(u.debt>0?'-'+f(u.debt):'')+'</td><td><span class="tag '+(u.frozen?'no':'ok')+'">'+(u.frozen?'مجمّد':'نشط')+'</span></td></tr>'}).join('')+'</table></div>'}
+ if(p=='txs'){var t=(await SB.from('tx').select('*').order('created_at',{ascending:false}).limit(200)).data||[];return '<div class="card wrap"><h3>كل العمليات</h3><table><tr><th>رقم</th><th>النوع</th><th>من</th><th>إلى</th><th>المبلغ</th><th>التاريخ</th></tr>'+t.map(function(x){return '<tr><td>'+e(x.ref)+'</td><td>'+e(x.kind)+'</td><td>'+e(nm[x.from_id]||'الخزينة')+'</td><td>'+e(nm[x.to_id]||'الخزينة')+'</td><td>'+f(x.amt)+'</td><td class="m">'+dt(x.created_at)+'</td></tr>'}).join('')+'</table></div>'}
+ if(p=='aso'){var a=(await SB.from('assoc').select('*').order('id',{ascending:false})).data||[],mm=(await SB.from('assoc_members').select('assoc_id')).data||[];
+  return '<div class="card"><h3>إنشاء جمعية جديدة</h3><input id="gn" placeholder="اسم الجمعية"><div class="row"><input id="gf" type="number" placeholder="قيمة الاشتراك"><input id="gm" type="number" placeholder="عدد المشتركين"></div><div class="row"><input id="gs" type="date"><input id="ge" type="date"></div><button class="p" onclick="mkA()">نشر الجمعية</button></div>'+a.map(function(x){return '<div class="card"><b>'+e(x.name)+'</b> <span class="tag ok">'+(x.published?'منشورة':'موقوفة')+'</span><div class="m">الاشتراك '+f(x.fee)+' ج · الأعضاء '+mm.filter(function(m){return m.assoc_id==x.id}).length+'/'+x.max_members+' · '+e(x.starts||'')+' إلى '+e(x.ends||'')+'</div></div>'}).join('')}
+ if(p=='msgs'){var th={};msgs.forEach(function(m){(th[m.user_id]=th[m.user_id]||[]).push(m)});var ids=Object.keys(th);var cur=sel&&sel.m||ids[0];
+  return '<div class="card"><h3>الرسائل</h3><select id="mu" onchange="sel={m:this.value};go(\'msgs\')">'+ids.map(function(i){var u=th[i].filter(function(m){return !m.from_admin&&!m.read}).length;return '<option value="'+i+'"'+(i==cur?' selected':'')+'>'+e(nm[i]||'')+(u?' 🟢':'')+'</option>'}).join('')+'</select>'+(cur?(th[cur]||[]).map(function(m){return '<div class="msg '+(m.from_admin?'a':'')+'">'+e(m.body)+(m.topup&&!m.done?'<br><button class="g" onclick="fill('+m.id+')">تنفيذ الشحن '+f(m.topup)+' ج</button>':'')+'<div class="m">'+dt(m.created_at)+'</div></div>'}).join('')+'<input id="rt" placeholder="اكتب الرد"><button class="p" onclick="rep(\''+cur+'\')">إرسال</button>':'<p class="m">لا توجد رسائل.</p>')+'</div>'}
+ if(p=='bc')return '<div class="card"><h3>إرسال إشعار</h3><select id="bt"><option value="">كل المستخدمين</option>'+users.map(function(u){return '<option value="'+u.id+'">'+e(u.name)+'</option>'}).join('')+'</select><input id="bx" placeholder="نص الإشعار"><button class="p" onclick="bcast()">إرسال</button></div>';
+ if(p=='aud'){var l=(await SB.from('audit_log').select('*').order('id',{ascending:false}).limit(150)).data||[];return '<div class="card wrap"><h3>سجل الإدارة</h3><table>'+l.map(function(x){return '<tr><td class="m">'+dt(x.created_at)+'</td><td>'+e(x.action)+'</td></tr>'}).join('')+'</table></div>'}
+
+ if(p=='rep'){var d1=(sel&&sel.d1)||new Date(Date.now()-30*864e5).toISOString().slice(0,10),d2=(sel&&sel.d2)||new Date().toISOString().slice(0,10);
+  var rt=(await SB.from('tx').select('*').gte('created_at',d1).lte('created_at',d2+'T23:59:59').order('created_at',{ascending:false})).data||[],by={};
+  rt.forEach(function(x){by[x.kind]=by[x.kind]||{n:0,s:0};by[x.kind].n++;by[x.kind].s+=Number(x.amt)});
+  window._csv='رقم,النوع,من,إلى,المبلغ,التاريخ\n'+rt.map(function(x){return [x.ref,x.kind,nm[x.from_id]||'الخزينة',nm[x.to_id]||'الخزينة',x.amt,x.created_at].join(',')}).join('\n');
+  var nu=users.filter(function(u){return u.created_at.slice(0,10)>=d1&&u.created_at.slice(0,10)<=d2}).length;
+  return '<div class="card"><h3>التقارير</h3><div class="row"><input id="d1" type="date" value="'+d1+'"><input id="d2" type="date" value="'+d2+'"></div><div class="row"><button class="p" onclick="repGo()">عرض التقرير</button><button class="b" onclick="shareCsv()">نسخ / مشاركة (CSV)</button></div></div><div class="stats"><div class="st"><span>عدد العمليات</span><b>'+f(rt.length)+'</b></div><div class="st a"><span>إجمالي المبالغ</span><b>'+f(rt.reduce(function(s,x){return s+Number(x.amt)},0))+'</b></div><div class="st c"><span>حسابات جديدة</span><b>'+f(nu)+'</b></div></div><div class="card wrap"><h3>حسب نوع العملية</h3><table><tr><th>النوع</th><th>العدد</th><th>الإجمالي</th></tr>'+Object.keys(by).map(function(k){return '<tr><td>'+e(k)+'</td><td>'+by[k].n+'</td><td>'+f(by[k].s)+'</td></tr>'}).join('')+'</table></div>'}
+ if(p=='tre'){var tr=(await SB.from('treasury').select('bal').single()).data,t2=(await SB.from('tx').select('kind,amt')).data||[],S={};t2.forEach(function(x){S[x.kind]=(S[x.kind]||0)+Number(x.amt)});
+  var wal=users.reduce(function(s,u){return s+Number(u.bal)},0),dbt=users.reduce(function(s,u){return s+Number(u.debt)},0);
+  return '<div class="stats"><div class="st a"><span>رصيد الخزينة (تجريبي)</span><b>'+f(tr&&tr.bal)+'</b></div><div class="st c"><span>أرصدة المحافظ</span><b>'+f(wal)+'</b></div><div class="st e"><span>مخصص لشحن المحافظ</span><b>'+f(S.admin_credit||0)+'</b></div><div class="st"><span>وارد للخزينة (جمعيات/عملة/خصم)</span><b>'+f((S.assoc||0)+(S.coin_buy||0)+(S.admin_debit||0))+'</b></div><div class="st"><span>مديونيات الجمعيات</span><b class="r">'+f(dbt)+'</b></div></div><div class="card m">الخزينة الحالية رصيد افتراضي للتجربة فقط. الأموال الحقيقية لازم تكون مدعومة بمزود دفع مرخص.</div>'}
+ if(p=='staff'){var st=(await SB.from('profiles').select('id,name,role,created_at').eq('role','staff')).data||[];
+  return (me.role=='admin'?'<div class="card"><h3>إضافة موظف</h3><input id="sn" placeholder="اسم الموظف"><input id="sc" type="password" placeholder="رمز الدخول (8 أحرف على الأقل)"><button class="p" onclick="mkS()">إنشاء حساب الموظف</button><p class="m">الموظف يدخل من نفس شاشة الإدارة. صلاحياته: الطلبات والرسائل والإشعارات والتجميد. لا يملك إضافة أو خصم الرصيد ولا إدارة الموظفين.</p></div>':'<div class="card m">إدارة الموظفين للمدير الرئيسي فقط.</div>')+'<div class="card wrap"><h3>الموظفون</h3><table>'+st.map(function(x){return '<tr><td>'+e(x.name)+'</td><td class="m">'+dt(x.created_at)+'</td></tr>'}).join('')+'</table>'+(st.length?'':'<p class="m">لا يوجد موظفون.</p>')+'</div>'}
+ if(p=='set'){var cf={};((await SB.from('settings').select('*')).data||[]).forEach(function(x){cf[x.key]=x.value});
+  return '<div class="card"><h3>إعدادات النظام</h3>'+(me.role!='admin'?'<p class="m">التعديل للمدير الرئيسي فقط.</p>':'')+'<label class="m">وضع الصيانة (يوقف كل حركة الأموال)</label><select id="sm"><option value="false"'+(cf.maintenance!='true'?' selected':'')+'>الخدمة تعمل</option><option value="true"'+(cf.maintenance=='true'?' selected':'')+'>وضع الصيانة / إيقاف طارئ</option></select><label class="m">الحد الأقصى للتحويل (ج.م)</label><input id="sx" type="number" value="'+e(cf.max_transfer)+'"><label class="m">رسوم التحويل الثابتة (ج.م)</label><input id="sf" type="number" value="'+e(cf.fee)+'"><button class="p" onclick="saveCfg()">حفظ الإعدادات</button></div>'}
+ return ''}
+async function saveCfg(){var a=[['maintenance',v('sm')],['max_transfer',v('sx')],['fee',v('sf')]];for(var i=0;i<a.length;i++){if(!await rpc('admin_set_setting',{p_key:a[i][0],p_value:String(a[i][1])}))return}toast('تم حفظ الإعدادات');go('set')}
+function pick(id){sel={id:id};go('users')}
+function repGo(){sel={d1:v('d1'),d2:v('d2')};go('rep')}
+async function shareCsv(){try{if(navigator.share){await navigator.share({title:'تقرير محفظة توكي',text:window._csv})}else{await navigator.clipboard.writeText(window._csv);toast('تم نسخ التقرير')}}catch(x){toast('تعذر المشاركة')}}
+async function mkS(){var r=await SB.functions.invoke('create-staff',{body:{name:v('sn'),code:v('sc')}});if(r.error||(r.data&&r.data.error))return toast((r.data&&r.data.error)||'تعذر إنشاء الموظف');toast('تم إنشاء الموظف');go('staff')}
+function flt(){var q=v('sq');document.querySelectorAll('#ut tr[data-s]').forEach(function(r){r.style.display=r.dataset.s.indexOf(q)>-1?'':'none'})}
+async function appr(id){var r=await SB.functions.invoke('approve-request',{body:{request_id:id}});if(r.error||(r.data&&r.data.error))return toast((r.data&&r.data.error)||'تعذر إنشاء الحساب');cred=r.data;go('reqs')}
+async function rej(id){if(await rpc('admin_reject_request',{p_id:id}))go('reqs')}
+async function adj(s){var m=Number(v('bm'));if(!(m>0)||!v('br'))return toast('المبلغ والسبب مطلوبان');sel={id:v('bu')};if(await rpc('admin_adjust',{p_user:v('bu'),p_amt:s*m,p_why:v('br')})){toast('تم');go('users')}}
+async function frz(){var u=D.users.find(function(x){return x.id==v('bu')});sel={id:u.id};if(await rpc('admin_set_frozen',{p_user:u.id,p_frozen:!u.frozen}))go('users')}
+async function mkA(){if(!v('gn')||!(Number(v('gf'))>0)||!(Number(v('gm'))>1))return toast('أكمل بيانات الجمعية');if(await rpc('admin_create_assoc',{p_name:v('gn'),p_fee:Number(v('gf')),p_max:Number(v('gm')),p_starts:v('gs')||null,p_ends:v('ge')||null})){toast('تم النشر');go('aso')}}
+async function rep(u){if(!v('rt'))return;sel={m:u};if(await rpc('admin_reply',{p_user:u,p_body:v('rt')}))go('msgs')}
+async function fill(id){if(await rpc('admin_fulfill_topup',{p_msg:id})){toast('تم الشحن');go('msgs')}}
+async function bcast(){if(!v('bx'))return;if(await rpc('admin_notify',{p_user:v('bt')||null,p_body:v('bx')}))toast('تم الإرسال')}
+boot();
+</script>
+</body>
+</html>

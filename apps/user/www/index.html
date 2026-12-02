@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محفظة توكي</title>
+<style>
+:root{--bg:#060d24;--card:#0e1b43;--card2:#15285e;--line:#26408f;--gold:#f0c35a;--blue:#2f8cff;--tx:#fff;--mut:#9db0e0;--red:#ff5a5f;--grn:#34d399;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(700px 420px at 50% -10%,#1a3a96aa,transparent),var(--bg);color:var(--tx);font:16px/1.6 "Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+#app{max-width:480px;margin:auto;padding:14px 14px 90px}
+.logo{text-align:center;padding:18px 0 8px}.shield{width:70px;height:76px;margin:auto;border:3px solid var(--gold);border-radius:12px 12px 38px 38px;display:grid;place-items:center;font-size:34px;background:#14275f}
+.logo b{display:block;font-size:30px;color:var(--gold);margin-top:6px}.logo small{color:var(--blue);letter-spacing:3px}
+.card{background:linear-gradient(160deg,var(--card),#0a1636);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.bal{background:linear-gradient(135deg,#ffd978,#d99a26);color:#2a1a00;border:0}
+.bal .n{font-size:38px;font-weight:800;line-height:1.2}.bal .m{color:#5b3d00}
+h3{margin:0 0 8px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;background:linear-gradient(160deg,#16306f,#0d1d4b);font-size:14px}
+.grid i{font-style:normal;font-size:26px}
+button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;cursor:pointer}
+button.p{background:linear-gradient(180deg,#ffd978,#e0a937);color:#241800;border:0;font-weight:700;width:100%;margin-top:6px}
+button.w{width:100%;margin-top:6px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue)}
+input{width:100%;background:#091336;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;margin:5px 0}
+.m{color:var(--mut);font-size:13px}.g{color:var(--grn)}.r{color:var(--red)}
+.tx{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1d3275}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grn)}
+.msg{padding:8px 12px;border-radius:14px;margin:6px 0;max-width:85%;background:var(--card2)}.msg.a{background:#0e5a3b;margin-right:auto}
+.qr{display:inline-block;background:#fff;padding:12px;border-radius:16px;margin:8px 0}.qr svg{width:200px;height:200px;display:block}@keyframes pl{0%,100%{box-shadow:0 0 0 0 #f0c35a55}50%{box-shadow:0 0 26px 6px #f0c35a55}}.shield{animation:pl 2.4s infinite}
+.bar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#0a1536f2;border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+.bar button{background:none;border:0;font-size:12px;color:var(--mut)}.bar button.on{color:var(--gold)}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--gold);color:#241800;padding:10px 18px;border-radius:12px;display:none;max-width:92%;z-index:9;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+var CFG={},SB=supabase.createClient('https://hxigwnabndaaywrnudcj.supabase.co','sb_publishable_Mg-SBOcH9CZx2AC5AJVRJA_en2nqRTo'),me=null,pg='home',T={};
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function f(n){return Number(n||0).toLocaleString('ar-EG')}
+function dt(s){return new Date(s).toLocaleString('ar-EG')}
+function v(i){return document.getElementById(i).value.trim()}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},3200)}
+async function rpc(n,a){var r=await SB.rpc(n,a||{});if(r.error){toast(r.error.message);return null}return r.data===null?true:r.data}
+function draw(h){document.getElementById('app').innerHTML=h}
+var LOGO='<div class="logo"><div class="shield">👛</div><b>محفظة توكي</b><small>MAHFAZET TOKI</small></div>';
+async function boot(){draw(LOGO+'<p class="m" style="text-align:center">جارٍ التحميل…</p>');var s=await SB.auth.getSession();if(s.data.session){await load();if(me)return go('home')}auth()}
+async function load(){var u=(await SB.auth.getUser()).data.user;if(!u){me=null;return}me=(await SB.from('profiles').select('id,name,uname,acc,phone,nid,role,bal,coin,debt,frozen,created_at,has_pin').eq('id',u.id).single()).data;if(me&&me.role!='user'){await SB.auth.signOut();me=null}}
+function auth(reg){draw(LOGO+(reg?'<div class="card"><h3>طلب إنشاء حساب</h3><input id="rn" placeholder="الاسم بالكامل"><input id="rp" inputmode="tel" placeholder="رقم الهاتف (واتساب)"><input id="ri" inputmode="numeric" maxlength="14" placeholder="الرقم القومي (14 رقماً)"><button class="p" onclick="reg()">إرسال طلب التسجيل</button><button class="w" onclick="auth()">رجوع</button><p class="m">الإدارة تراجع الطلب وترسل لك اسم الدخول والرمز على واتساب.</p></div>':'<div class="card"><input id="lu" placeholder="اسم الحساب"><input id="lp" type="password" placeholder="رمز الدخول"><button class="p" onclick="login()">دخول</button><button class="w" onclick="auth(1)">إنشاء حساب جديد (تواصل مع الإدارة)</button></div>'))}
+async function login(){var r=await SB.auth.signInWithPassword({email:v('lu').toLowerCase()+'@toki-wallet.app',password:v('lp')});if(r.error)return toast('الاسم أو الرمز غير صحيح');await load();if(!me){return toast('هذا ليس حساب مستخدم')}if(me.frozen){await SB.auth.signOut();me=null;return toast('الحساب مجمّد، تواصل مع الإدارة')}go('home')}
+async function reg(){var n=v('rn'),p=v('rp'),i=v('ri');if(!n||!/^\d{8,}$/.test(p)||!/^\d{14}$/.test(i))return toast('راجع البيانات: الرقم القومي 14 رقماً');if(await rpc('submit_request',{p_name:n,p_phone:p,p_nid:i})){toast('تم إرسال الطلب. ستصلك بيانات الدخول من الإدارة');auth()}}
+async function out(){await SB.auth.signOut();me=null;auth()}
+function bar(){return '<div class="bar">'+[['home','🏠','الرئيسية'],['hist','📜','السجل'],['assoc','🤝','الجمعيات'],['notes','🔔','الإشعارات'],['set','⚙️','الإعدادات']].map(function(b){return '<button class="'+(pg==b[0]?'on':'')+'" onclick="go(\''+b[0]+'\')"><div style="font-size:20px">'+b[1]+'</div>'+b[2]+'</button>'}).join('')+'</div>'}
+async function go(p,keep){pg=p;if(!keep)T={};await load();if(!me)return auth();var c='';CFG={};try{((await SB.from('settings').select('*')).data||[]).forEach(function(x){CFG[x.key]=x.value})}catch(x){}try{c=await page(p)}catch(x){c='<div class="card r">'+e(x.message)+'</div>'}draw(LOGO.replace('padding:18px 0 8px','')+(CFG.maintenance=='true'?'<div class="card r">⚠️ النظام في وضع الصيانة حالياً. العمليات المالية متوقفة مؤقتاً.</div>':'')+c+bar())}
+async function page(p){
+ if(p=='home'){var un=((await SB.from('messages').select('id').eq('user_id',me.id).eq('from_admin',true).eq('read',false)).data||[]).length,rt=(await SB.from('tx').select('*').order('created_at',{ascending:false}).limit(4)).data||[];
+  return '<div class="card bal"><div class="m">أهلاً '+e(me.name)+'</div><div class="m">رقم الحساب: <b>'+e(me.acc)+'</b></div><div class="n">'+f(me.bal)+' ج.م</div><div class="m">MAHFA Coin: '+f(me.coin)+(me.debt>0?' · <b style="color:#8f1c24">مديونية: -'+f(me.debt)+'</b>':'')+'</div></div><div class="grid"><button onclick="go(\'send\')"><i>🔄</i>تحويل</button><button onclick="go(\'recv\')"><i>📥</i>استقبال</button><button onclick="go(\'topup\')"><i>💳</i>شحن</button><button onclick="go(\'assoc\')"><i>🤝</i>الجمعيات</button><button onclick="go(\'coin\')"><i>🪙</i>العملة</button><button onclick="go(\'msg\')"><i>💬</i>الرسائل'+(un?' <span class="dot"></span>':'')+'</button></div><div class="card"><h3>آخر العمليات</h3>'+(rt.map(function(x){var o=x.from_id==me.id;return '<div class="tx"><div>'+e(x.kind)+'<div class="m">'+dt(x.created_at)+'</div></div><b class="'+(o?'r':'g')+'">'+(o?'-':'+')+f(x.amt)+'</b></div>'}).join('')||'<p class="m">لا توجد عمليات بعد.</p>')+'</div>'}
+ if(p=='send')return '<div class="card"><h3>تحويل الأموال</h3><p class="m">الحد الأقصى '+f(CFG.max_transfer)+' ج · الرسوم '+f(CFG.fee)+' ج</p><input id="ta" inputmode="numeric" maxlength="11" placeholder="رقم الحساب (11 رقماً)" value="'+e(T.acc||'')+'"><button class="w" onclick="look()">بحث عن الحساب</button>'+(T.to?'<p class="g">المستلم: '+e(T.to)+'</p><input id="am" type="number" min="1" placeholder="المبلغ بالجنيه"><input id="pn" type="password" inputmode="numeric" maxlength="6" placeholder="رمز التحويل (6 أرقام)"><button class="p" onclick="send()">تحويل الآن</button>':'')+'</div>';
+ if(p=='recv'){var qr='';try{var q=qrcode(0,'M');q.addData(me.acc);q.make();qr=q.createSvgTag(6,0)}catch(x){}return '<div class="card" style="text-align:center"><h3>استقبال الأموال</h3><p>'+e(me.name)+'</p><div class="qr">'+qr+'</div><h2 style="letter-spacing:2px">'+e(me.acc)+'</h2><button class="p" onclick="cp()">نسخ رقم الحساب</button><button class="w" onclick="shr()">مشاركة بيانات الاستقبال</button></div>'}
+ if(p=='topup')return '<div class="card"><h3>طلب شحن المحفظة</h3><input id="tm" type="number" placeholder="المبلغ المطلوب"><button class="p" onclick="top_()">إرسال الطلب للإدارة</button><p class="m">الإدارة ستتواصل معك لإتمام الشحن. هذه نسخة تجريبية بأرصدة افتراضية.</p></div>';
+ if(p=='hist'){var t=(await SB.from('tx').select('*').order('created_at',{ascending:false}).limit(60)).data||[],ids=[];t.forEach(function(x){ids.push(x.from_id,x.to_id)});
+  return '<div class="card"><h3>سجل العمليات</h3>'+(t.map(function(x){var o=x.from_id==me.id;return '<div class="tx"><div>'+e(x.kind)+'<div class="m">'+e(x.ref)+' · '+dt(x.created_at)+'</div></div><b class="'+(o?'r':'g')+'">'+(o?'-':'+')+f(x.amt)+'</b></div>'}).join('')||'<p class="m">لا توجد عمليات بعد.</p>')+'</div>'}
+ if(p=='assoc'){var a=(await SB.from('assoc').select('*').eq('published',true)).data||[],mm=(await SB.from('assoc_members').select('*')).data||[];
+  return '<h3 style="margin-top:14px">جمعية التوك</h3>'+(a.map(function(x){var mine=mm.find(function(m){return m.assoc_id==x.id&&m.user_id==me.id}),n=mm.filter(function(m){return m.assoc_id==x.id}).length;return '<div class="card"><b>'+e(x.name)+'</b><div class="m">الاشتراك: '+f(x.fee)+' ج.م · الأعضاء '+n+'/'+x.max_members+'<br>'+e(x.starts||'')+' إلى '+e(x.ends||'')+'</div>'+(mine?'<p class="g">أنت مشترك · ترتيب دورك: '+mine.turn+'</p>':'<button class="p" onclick="join('+x.id+')">اشترك</button>')+'</div>'}).join('')||'<div class="card m">لا توجد جمعيات منشورة حالياً.</div>')+'<p class="m">لو رصيدك أقل من الاشتراك، الباقي يُسجَّل كمديونية سالبة غير قابلة للتحويل.</p>'}
+ if(p=='coin')return '<div class="card" style="text-align:center"><h3>MAHFA Coin</h3><div style="font-size:42px">🪙</div><h2>'+f(me.coin)+'</h2><p class="m">عملة افتراضية داخل التطبيق فقط · 1 عملة = 1 ج.م (تجريبي)</p></div><div class="card"><input id="cb" type="number" placeholder="عدد العملات للشراء"><button class="p" onclick="buy()">شراء من رصيد المحفظة</button></div><div class="card"><input id="ca" inputmode="numeric" placeholder="رقم حساب المستلم"><input id="cn" type="number" placeholder="عدد العملات"><button class="w" onclick="sc()">تحويل عملات</button></div>';
+ if(p=='msg'){await rpc('mark_read');var m=(await SB.from('messages').select('*').order('created_at')).data||[];return '<div class="card"><h3>الرسائل</h3>'+m.map(function(x){return '<div class="msg '+(x.from_admin?'a':'')+'">'+e(x.body)+'<div class="m">'+dt(x.created_at)+'</div></div>'}).join('')+'<input id="mt" placeholder="اكتب رسالتك للإدارة"><button class="p" onclick="sm()">إرسال</button></div>'}
+ if(p=='notes'){var n=(await SB.from('notifications').select('*').order('created_at',{ascending:false}).limit(50)).data||[];return '<div class="card"><h3>الإشعارات</h3>'+(n.map(function(x){return '<div class="tx"><div>'+e(x.body)+'<div class="m">'+dt(x.created_at)+'</div></div></div>'}).join('')||'<p class="m">لا توجد إشعارات.</p>')+'</div>'}
+ if(p=='set')return '<div class="card"><h3>بياناتي</h3><input id="nn" value="'+e(me.name)+'" placeholder="الاسم"><button class="w" onclick="sn()">حفظ الاسم</button><input id="np" type="password" placeholder="رمز دخول جديد (6 أحرف على الأقل)"><button class="w" onclick="spw()">تغيير رمز الدخول</button></div><div class="card"><h3>'+(me.has_pin?'تغيير':'تسجيل')+' رمز التحويل</h3>'+(me.has_pin?'<input id="op" type="password" inputmode="numeric" maxlength="6" placeholder="الرمز القديم">':'')+'<input id="p1" type="password" inputmode="numeric" maxlength="6" placeholder="رمز جديد من 6 أرقام"><input id="p2" type="password" inputmode="numeric" maxlength="6" placeholder="تأكيد الرمز"><button class="p" onclick="spin()">حفظ الرمز</button><p class="m">رقم الحساب والرصيد لا يتغيران بتغيير الاسم أو الرموز.</p></div>'+(me.has_pin?'<div class="card"><h3>نسيت رمز التحويل</h3><input id="fn" inputmode="numeric" maxlength="14" placeholder="الرقم القومي المسجّل"><input id="f1" type="password" inputmode="numeric" maxlength="6" placeholder="رمز جديد (6 أرقام)"><button class="w" onclick="fpin()">استعادة وتسجيل رمز جديد</button></div>':'')+'<button class="w" onclick="out()">تسجيل الخروج</button><button class="w" onclick="outAll()">تسجيل الخروج من جميع الأجهزة</button>';
+ return ''}
+async function look(){var a=v('ta'),n=await rpc('lookup_account',{p_acc:a});if(!n||n===true){T={};go('send',1);return toast('هذا الحساب غير مسجل في النظام')}T={acc:a,to:n};go('send',1)}
+async function send(){var a=Number(v('am'));if(!(a>0))return toast('أدخل مبلغاً صحيحاً');var r=await rpc('transfer',{p_acc:T.acc,p_amt:a,p_pin:v('pn'),p_idem:crypto.randomUUID()});if(r){toast('تم التحويل. إيصال '+r);go('home')}}
+function cp(){try{navigator.clipboard.writeText(me.acc);toast('تم النسخ')}catch(x){toast(me.acc)}}
+async function top_(){var m=Number(v('tm'));if(!(m>0))return toast('أدخل المبلغ');if(await rpc('send_message',{p_body:'طلب شحن '+m+' ج.م',p_topup:m})){toast('تم إرسال الطلب');go('home')}}
+async function join(id){if(await rpc('join_assoc',{p_id:id})){toast('تم الاشتراك');go('assoc')}}
+async function buy(){if(await rpc('buy_coin',{p_n:Number(v('cb'))})){toast('تم الشراء');go('coin')}}
+async function sc(){if(await rpc('send_coin',{p_acc:v('ca'),p_n:Number(v('cn'))})){toast('تم تحويل العملة');go('coin')}}
+async function sm(){if(v('mt')&&await rpc('send_message',{p_body:v('mt')}))go('msg')}
+async function sn(){if(await rpc('update_name',{p_name:v('nn')})){toast('تم الحفظ');go('set')}}
+async function spw(){if(v('np').length<6)return toast('الرمز 6 أحرف على الأقل');var r=await SB.auth.updateUser({password:v('np')});if(r.error)return toast(r.error.message);toast('تم تغيير رمز الدخول')}
+async function spin(){if(!/^\d{6}$/.test(v('p1'))||v('p1')!=v('p2'))return toast('الرمز 6 أرقام ويجب أن يتطابق');if(await rpc('set_pin',{p_new:v('p1'),p_old:me.has_pin?v('op'):null})){toast('تم حفظ رمز التحويل');go('set')}}
+function shr(){var t='حسابي في محفظة توكي\nالاسم: '+me.name+'\nرقم الحساب: '+me.acc;if(navigator.share)navigator.share({text:t}).catch(function(){});else{try{navigator.clipboard.writeText(t);toast('تم نسخ البيانات')}catch(x){toast(me.acc)}}}
+async function fpin(){if(!/^\d{14}$/.test(v('fn'))||!/^\d{6}$/.test(v('f1')))return toast('الرقم القومي 14 رقماً والرمز 6 أرقام');if(await rpc('reset_pin_nid',{p_nid:v('fn'),p_new:v('f1')})){toast('تم تسجيل رمز تحويل جديد');go('set')}}
+async function outAll(){await SB.auth.signOut({scope:'global'});me=null;auth()}
+setInterval(function(){if(me&&pg=='home')go('home',1)},25000);
+boot();
+</script>
+</body>
+</html>
